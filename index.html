@@ -1,0 +1,897 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>صوّر واختبر</title>
+<style>
+  :root {
+    color-scheme:dark;
+    --bg:#0b0f19; --card:#111827; --field:#0f1626; --ink:#e5e7eb; --muted:#94a3b8; --line:#1f2a3d; --grid:rgba(255,255,255,.025);
+    --accent:#6d5cff; --accent2:#38bdf8; --ok:#4ade80; --ok-bg:rgba(34,197,94,.12);
+    --bad:#f87171; --bad-bg:rgba(239,68,68,.12);
+  }
+  html[data-theme="light"] {
+    color-scheme:light;
+    --bg:#f6f7f9; --card:#ffffff; --field:#ffffff; --ink:#1d2330; --muted:#667085; --line:#e2e6ec; --grid:rgba(15,23,42,.035);
+    --accent:#6d5cff; --accent2:#0ea5e9; --ok:#15803d; --ok-bg:#ecfdf3;
+    --bad:#b91c1c; --bad-bg:#fef2f2;
+  }
+  * { box-sizing:border-box; }
+  body {
+    margin:0; font-family:system-ui, -apple-system, "Segoe UI", Tahoma, Arial, sans-serif;
+    background-color:var(--bg); color:var(--ink); line-height:1.6; min-height:100vh;
+    background-image:linear-gradient(var(--grid) 1px, transparent 1px), linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+    background-size:40px 40px;
+  }
+  main { max-width:760px; margin:0 auto; padding:16px; }
+  h1 { font-size:22px; margin:8px 0 4px; }
+  .topbar { display:flex; justify-content:space-between; align-items:center; gap:10px; margin-top:8px; }
+  .topbar h1 { margin:0; }
+  .sub { margin:0 0 16px; color:var(--muted); font-size:15px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:14px; margin-bottom:14px; }
+  .row { display:flex; flex-wrap:wrap; gap:10px; align-items:center; }
+  .btn { display:inline-block; text-align:center; border:1px solid var(--line); background:var(--field); color:var(--ink); border-radius:10px; padding:12px 16px; font-size:16px; cursor:pointer; font-family:inherit; }
+  .btn.primary { background:linear-gradient(135deg, var(--accent), var(--accent2)); border-color:transparent; color:#fff; font-weight:600; }
+  .btn.big { flex:1 1 200px; }
+  .btn.small { padding:6px 12px; font-size:14px; }
+  .btn.danger { color:var(--bad); }
+  .btn:disabled { opacity:.5; cursor:not-allowed; }
+  input[type=file] { display:none; }
+  .tabs { display:flex; gap:6px; margin-bottom:14px; }
+  .tab { flex:1; padding:10px 6px; border-radius:10px; border:1px solid var(--line); background:var(--field); color:var(--muted); font-size:15px; cursor:pointer; font-family:inherit; }
+  .tab.active { background:linear-gradient(135deg, var(--accent), var(--accent2)); border-color:transparent; color:#fff; font-weight:600; }
+  .status { font-size:15px; color:var(--muted); min-height:1.6em; margin-top:10px; }
+  .status.err { color:var(--bad); }
+  .status.ok { color:var(--ok); }
+  .thumbs { display:flex; gap:8px; overflow-x:auto; padding-bottom:4px; }
+  .thumbs:empty { display:none; }
+  .thumbs img { height:96px; width:auto; border-radius:8px; border:1px solid var(--line); flex:0 0 auto; }
+  label.lbl { display:block; font-size:15px; color:var(--muted); margin-bottom:6px; }
+  textarea { width:100%; min-height:340px; font-size:18px; line-height:1.9; padding:14px; border:1px solid var(--line); border-radius:12px; font-family:inherit; resize:vertical; background:var(--field); color:var(--ink); }
+  input[type=text], input[type=number] { font-size:16px; padding:10px; border:1px solid var(--line); border-radius:10px; font-family:inherit; background:var(--field); color:var(--ink); }
+  input[type=text] { width:100%; }
+  input[type=number].num { width:100px; }
+  textarea:focus, input:focus { outline:2px solid var(--accent2); border-color:transparent; }
+  .hint { font-size:14px; color:var(--muted); margin:10px 0 0; }
+  .hidden { display:none !important; }
+  .qtype label { display:inline-flex; gap:6px; align-items:center; font-size:16px; }
+  .qcard { margin-bottom:12px; }
+  .qhead { display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; }
+  .qcard textarea { min-height:80px; font-size:16px; margin-bottom:8px; }
+  .qtitle { font-weight:600; font-size:17px; margin:0 0 10px; }
+  .opt { display:flex; align-items:center; gap:10px; padding:10px; border:1px solid var(--line); border-radius:10px; margin:6px 0; cursor:pointer; background:var(--field); }
+  .opt input[type=text] { flex:1; }
+  .opt.correct { border-color:var(--ok); background:var(--ok-bg); }
+  .opt.wrong { border-color:var(--bad); background:var(--bad-bg); }
+  .answer-box { white-space:pre-wrap; background:var(--field); border:1px solid var(--line); border-radius:10px; padding:10px; font-size:16px; margin:6px 0; }
+  .score { font-size:20px; font-weight:700; margin:12px 0 4px; }
+  .feedback { font-size:15px; color:var(--muted); margin:6px 0; }
+  .credit { margin:24px 0 8px; padding-top:12px; border-top:1px solid var(--line); text-align:center; font-size:11px; color:var(--muted); line-height:1.35; }
+  .credit div { margin:0; }
+  .credit-name { display:inline-block; font-size:18px; line-height:1.2; font-weight:700; letter-spacing:.08em; background:linear-gradient(90deg, var(--accent), var(--accent2)); -webkit-background-clip:text; background-clip:text; color:transparent; }
+  .credit-role { font-size:10px; letter-spacing:.14em; }
+  .credit-tag { font-size:10px; }
+  .credit-copy { font-size:10px; opacity:.8; }
+</style>
+</head>
+<body>
+<main>
+  <div class="topbar">
+    <h1>من الصورة إلى نص واختبار</h1>
+    <button class="btn small" id="btnTheme">☀️ وضع نهاري</button>
+  </div>
+  <p class="sub">امسح الصفحات، وحوّل النص لأسئلة اختيار من متعدد أو مقالية، وحلّ الاختبار أو صدّره Word.</p>
+
+  <nav class="tabs">
+    <button class="tab active" data-tab="text">📝 النص</button>
+    <button class="tab" data-tab="quiz">🧪 الأسئلة</button>
+    <button class="tab" data-tab="test">📄 الاختبار</button>
+  </nav>
+
+  <!-- Tab 1: scan and text -->
+  <div id="tab-text">
+    <section class="card">
+      <div class="row">
+        <label class="btn primary big" for="camInput">📷 صوّر صفحة</label>
+        <label class="btn big" for="fileInput">🖼️ اختر صور من الجهاز</label>
+      </div>
+      <input id="camInput" type="file" accept="image/*" capture="environment">
+      <input id="fileInput" type="file" accept="image/*" multiple>
+      <div id="status" class="status" role="status"></div>
+      <div id="thumbs" class="thumbs"></div>
+      <p class="hint">صوّر الصفحة مستوية وفي إضاءة جيدة، وخلّها تملا الإطار.</p>
+    </section>
+
+    <section class="card">
+      <label class="lbl" for="text">النص (تقدر تعدله مباشرة):</label>
+      <textarea id="text" dir="auto" placeholder="النص المستخرج راح يظهر هنا، وتقدر تكتب أو تعدل فيه..."></textarea>
+    </section>
+
+    <section class="card">
+      <div class="row">
+        <button class="btn primary big" id="btnDocx" data-export disabled>⬇️ حمّل Word (.docx)</button>
+        <button class="btn big" id="btnPdf" data-export disabled>⬇️ حمّل PDF</button>
+        <button class="btn big" id="btnCopy">📋 انسخ النص</button>
+      </div>
+      <div id="exportStatus" class="status" role="status"></div>
+      <p class="hint">ملف Word هو الأفضل لو تبي تعدل بعدين. ملف PDF نسخة للقراءة والطباعة.</p>
+    </section>
+  </div>
+
+  <!-- Tab 2: generate and edit questions -->
+  <div id="tab-quiz" class="hidden">
+    <section class="card">
+      <label class="lbl">نوع الأسئلة</label>
+      <div class="row qtype">
+        <label><input type="radio" name="qtype" value="mcq" checked> اختيار من متعدد</label>
+        <label><input type="radio" name="qtype" value="essay"> مقالية</label>
+        <label><input type="radio" name="qtype" value="mixed"> مختلط</label>
+      </div>
+      <div class="row" style="margin-top:12px">
+        <label class="lbl" for="count" style="margin:0">عدد الأسئلة</label>
+        <input id="count" class="num" type="number" min="1" max="30" value="10">
+      </div>
+      <div class="row" style="margin-top:12px">
+        <button class="btn primary big" id="btnGen">✨ أنشئ الأسئلة من النص</button>
+      </div>
+      <div id="qstatus" class="status" role="status"></div>
+      <p class="hint">الأسئلة تُبنى من النص اللي في تبويب "النص". ما تقدر تنشئ أسئلة قبل ما يكون فيه نص.</p>
+    </section>
+
+    <section class="card">
+      <div class="row">
+        <button class="btn small" id="btnAddMcq">+ سؤال اختيار</button>
+        <button class="btn small" id="btnAddEssay">+ سؤال مقالي</button>
+      </div>
+    </section>
+
+    <div id="editor"></div>
+
+    <section class="card">
+      <div class="row">
+        <button class="btn primary big" id="btnStart">▶️ ابدأ الاختبار</button>
+      </div>
+      <div class="row" style="margin-top:10px">
+        <button class="btn big" id="btnPaperDocx" data-export disabled>⬇️ ورقة الأسئلة (Word)</button>
+        <button class="btn big" id="btnKeyDocx" data-export disabled>⬇️ الأسئلة مع الإجابات (Word)</button>
+      </div>
+      <div id="qexp" class="status" role="status"></div>
+    </section>
+  </div>
+
+  <!-- Tab 3: student test -->
+  <div id="tab-test" class="hidden">
+    <section class="card">
+      <label class="lbl" for="testTitle">عنوان الاختبار</label>
+      <input id="testTitle" type="text" value="اختبار">
+      <label class="lbl" for="studentName" style="margin-top:12px">اسم الطالب (اختياري)</label>
+      <input id="studentName" type="text">
+    </section>
+
+    <div id="testBody"></div>
+
+    <section class="card">
+      <div class="row">
+        <button class="btn primary big" id="btnSubmit">✅ سلّم الاختبار</button>
+        <button class="btn big hidden" id="btnRetake">🔁 إعادة الاختبار</button>
+      </div>
+      <div id="result" class="score"></div>
+      <div id="resultNote" class="hint"></div>
+    </section>
+  </div>
+
+  <footer class="credit">
+    <div class="credit-name">IY</div>
+    <div class="credit-role">SOFTWARE ENGINEER</div>
+    <div class="credit-tag">Clean Logic. Seamless Experience.</div>
+    <div class="credit-copy">© 2026 Ibtisam Yatimi · جميع الحقوق محفوظة</div>
+  </footer>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const el = {
+  status: $('status'), thumbs: $('thumbs'), text: $('text'),
+  cam: $('camInput'), file: $('fileInput'), copy: $('btnCopy'), exp: $('exportStatus'),
+  docx: $('btnDocx'), pdf: $('btnPdf'),
+  count: $('count'), gen: $('btnGen'), qstatus: $('qstatus'), editor: $('editor'),
+  addMcq: $('btnAddMcq'), addEssay: $('btnAddEssay'), start: $('btnStart'),
+  paperDocx: $('btnPaperDocx'), keyDocx: $('btnKeyDocx'), qexp: $('qexp'),
+  testTitle: $('testTitle'), studentName: $('studentName'), testBody: $('testBody'),
+  submit: $('btnSubmit'), retake: $('btnRetake'), result: $('result'), resultNote: $('resultNote')
+};
+
+const ARABIC = /[؀-ۿݐ-ݿﭐ-﷿ﹰ-﻿]/;
+const AR_LETTERS = ['أ', 'ب', 'ج', 'د'];
+const LAT_LETTERS = ['A', 'B', 'C', 'D'];
+const optLabel = (q, j) => (ARABIC.test(q.q) ? AR_LETTERS : LAT_LETTERS)[j];
+const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, Number(v) || 0));
+
+// Inside Claude, window.claude provides the capabilities. On a normal website (Netlify),
+// the same two jobs are done by the site's own function (/api/ai) and a normal browser download.
+const claudeApi = window.claude;
+
+function blobToBase64(blob) {
+  return new Promise((resolve, reject) => {
+    const fr = new FileReader();
+    fr.onload = () => resolve(String(fr.result).split(',')[1] || '');
+    fr.onerror = () => reject(new Error('read-failed'));
+    fr.readAsDataURL(blob);
+  });
+}
+
+const siteSample = async (input, opts = {}) => {
+  const prompt = typeof input === 'string' ? input : input.map(m => m.content).join('\n\n');
+  const images = [];
+  for (const blob of (opts.images || []).slice(0, 1)) images.push(await blobToBase64(blob));
+  const res = await fetch('/api/ai', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ prompt, images })
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    const err = new Error(data.message || ('HTTP ' + res.status));
+    err.code = data.code || 'unavailable';
+    throw err;
+  }
+  return { text: data.text || '', truncated: false };
+};
+siteSample.limits = async () => ({ images: true });
+
+// Fallback reader: runs in the browser (Tesseract.js, Arabic + English), no API key or quota.
+let tesseractReady = null;
+function loadTesseract() {
+  if (window.Tesseract) return Promise.resolve();
+  if (!tesseractReady) {
+    tesseractReady = new Promise((resolve, reject) => {
+      const s = document.createElement('script');
+      s.src = 'https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js';
+      s.onload = () => resolve();
+      s.onerror = () => { tesseractReady = null; reject(new Error('tesseract-load-failed')); };
+      document.head.appendChild(s);
+    });
+  }
+  return tesseractReady;
+}
+function cleanLocalText(raw) {
+  const arabicCount = s => (s.match(/[؀-ۿ]/g) || []).length;
+  const latinCount = s => (s.match(/[A-Za-z]/g) || []).length;
+  const all = raw || '';
+  const pageIsArabic = arabicCount(all) > latinCount(all) * 2;
+  const out = [];
+  for (let line of all.split('\n')) {
+    line = line.trim();
+    if (!line) continue;
+    if (pageIsArabic) {
+      line = line.split(/\s+/)
+        .map(tok => tok.replace(/[A-Za-z]+/g, ''))
+        .filter(tok => arabicCount(tok) > 0 || /\d/.test(tok))
+        .join(' ');
+      if (!arabicCount(line)) continue;
+    }
+    out.push(line);
+  }
+  return out.join('\n');
+}
+async function localOcr(blob) {
+  await loadTesseract();
+  const worker = await window.Tesseract.createWorker('ara+eng');
+  try {
+    const { data } = await worker.recognize(blob);
+    return cleanLocalText((data && data.text) || '');
+  } finally {
+    await worker.terminate();
+  }
+}
+
+const siteDownloads = {
+  save: async ({ filename, data }) => {
+    const blob = data instanceof Blob ? data : new Blob([data]);
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 2000);
+    return { status: 'saved' };
+  }
+};
+
+const sampleP = claudeApi ? claudeApi.use('sample').catch(() => null) : Promise.resolve(siteSample);
+const downloadsP = claudeApi ? claudeApi.use('downloads').catch(() => null) : Promise.resolve(siteDownloads);
+
+downloadsP.then(dl => {
+  document.querySelectorAll('[data-export]').forEach(b => {
+    if (dl) b.disabled = false; else b.classList.add('hidden');
+  });
+});
+
+// Build DOM nodes; values from Claude or the user are only ever set as text or value.
+function mk(tag, props = {}, ...kids) {
+  const n = document.createElement(tag);
+  for (const [k, v] of Object.entries(props)) {
+    if (k === 'on') { for (const [ev, fn] of Object.entries(v)) n.addEventListener(ev, fn); }
+    else if (k === 'text') n.textContent = v;
+    else if (k === 'value') n.value = v;
+    else if (k === 'checked') n.checked = !!v;
+    else n.setAttribute(k, v);
+  }
+  kids.forEach(c => n.appendChild(typeof c === 'string' ? document.createTextNode(c) : c));
+  return n;
+}
+
+function setMsg(node, msg, cls = '') { node.textContent = msg; node.className = 'status ' + cls; }
+const say = (m, c) => setMsg(el.status, m, c);
+
+// ---------- Tabs ----------
+function showTab(name) {
+  document.querySelectorAll('.tab').forEach(b => b.classList.toggle('active', b.dataset.tab === name));
+  ['text', 'quiz', 'test'].forEach(n => $('tab-' + n).classList.toggle('hidden', n !== name));
+  window.scrollTo(0, 0);
+}
+document.querySelectorAll('.tab').forEach(b => b.addEventListener('click', () => showTab(b.dataset.tab)));
+
+// ---------- Image preparation ----------
+function loadImage(file) {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => resolve({ img, url });
+    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('bad-image')); };
+    img.src = url;
+  });
+}
+
+async function toJpegBlob(file, maxSide = 2000) {
+  const { img, url } = await loadImage(file);
+  const scale = Math.min(1, maxSide / Math.max(img.naturalWidth, img.naturalHeight));
+  const w = Math.round(img.naturalWidth * scale), h = Math.round(img.naturalHeight * scale);
+  const c = document.createElement('canvas');
+  c.width = w; c.height = h;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#fff';
+  ctx.fillRect(0, 0, w, h);
+  ctx.drawImage(img, 0, 0, w, h);
+  URL.revokeObjectURL(url);
+  return new Promise(r => c.toBlob(r, 'image/jpeg', 0.88));
+}
+
+function addThumb(blob) {
+  const img = document.createElement('img');
+  img.alt = 'صفحة ممسوحة';
+  img.src = URL.createObjectURL(blob);
+  el.thumbs.appendChild(img);
+}
+
+// ---------- Reading the page (Claude reads the image) ----------
+const OCR_PROMPT = [
+  'This image is a photo of a printed or handwritten page.',
+  'Transcribe all the text on it exactly as written, in its original language (Arabic, English, or mixed).',
+  'Keep the paragraph and line structure. Keep numbers and punctuation as they are.',
+  'Do not translate, summarize, correct, or add any comment.',
+  'Reply with the transcribed text only. If there is no readable text, reply with an empty response.'
+].join(' ');
+
+function appendText(t) {
+  t = (t || '').trim();
+  if (!t) return;
+  const cur = el.text.value.replace(/\s+$/, '');
+  el.text.value = cur ? cur + '\n\n' + t : t;
+}
+
+function friendlyError(e) {
+  const code = e && e.code;
+  if (code === 'rate_limited') return 'وصلنا للحد المسموح حالياً. انتظر دقيقة وجرب مرة ثانية.';
+  if (code === 'not_granted') return 'ما انعطى إذن القراءة التلقائية. اكتب النص يدوياً أو جرب مرة ثانية.';
+  return 'ما قدرنا نقرأ هذي الصورة. جرب صورة أوضح أو صوّرها بإضاءة أفضل.';
+}
+
+let busy = false;
+async function handleFiles(fileList) {
+  const files = Array.from(fileList || []).filter(f => f.type.startsWith('image/') || f.type === '');
+  if (!files.length) return;
+  if (busy) { say('استنى شوي، فيه صفحة تنقرأ الحين.', 'err'); return; }
+
+  busy = true;
+  try {
+    const sample = await sampleP;
+    if (!sample) { say('القراءة التلقائية مو متاحة هنا. تقدر تكتب النص يدوياً في المربع.', 'err'); return; }
+    if (sample.limits) {
+      try {
+        const lim = await sample.limits();
+        if (lim && lim.images === false) { say('القراءة من الصور مو متاحة هنا.', 'err'); return; }
+      } catch (_) {}
+    }
+
+    for (let i = 0; i < files.length; i++) {
+      say(`جاري قراءة الصفحة ${i + 1} من ${files.length}...`);
+      try {
+        const blob = await toJpegBlob(files[i]);
+        addThumb(blob);
+        let text;
+        try {
+          const res = await sample(OCR_PROMPT, { images: [blob], modelTier: 'default' });
+          text = res.text;
+        } catch (aiErr) {
+          // Gemini busy/unavailable on the site: read the page locally instead.
+          if (sample !== siteSample || (aiErr && aiErr.code === 'not_granted')) throw aiErr;
+          say('الذكاء الاصطناعي مشغول الحين، نقرأ الصفحة محلياً (أبطأ، والنص يحتاج مراجعة)...');
+          text = await localOcr(blob);
+          if (!text.trim()) throw aiErr;
+        }
+        appendText(text);
+        say(`تمت قراءة الصفحة ${i + 1} ✓`, 'ok');
+      } catch (e) {
+        say(friendlyError(e) + ' (التفاصيل: ' + (e && e.message ? e.message : 'غير معروفة') + ')', 'err');
+        if (e && e.code === 'not_granted') break;
+      }
+    }
+  } finally {
+    busy = false;
+    el.cam.value = '';
+    el.file.value = '';
+  }
+}
+
+el.cam.addEventListener('change', () => handleFiles(el.cam.files));
+el.file.addEventListener('change', () => handleFiles(el.file.files));
+
+// ---------- Word (.docx) and PDF builders ----------
+const xmlEsc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+                     .replace(/"/g, '&quot;').replace(/'/g, '&apos;');
+
+function docxParagraph(line) {
+  if (!line.trim()) return '<w:p/>';
+  const rtl = ARABIC.test(line);
+  const ppr = rtl ? '<w:pPr><w:bidi/></w:pPr>' : '';
+  const rpr = rtl ? '<w:rPr><w:rFonts w:cs="Arial"/><w:rtl/><w:lang w:bidi="ar-SA"/></w:rPr>' : '';
+  return `<w:p>${ppr}<w:r>${rpr}<w:t xml:space="preserve">${xmlEsc(line)}</w:t></w:r></w:p>`;
+}
+
+async function buildDocx(text) {
+  if (typeof JSZip === 'undefined') throw new Error('jszip-missing');
+  const paras = text.replace(/\r/g, '').split('\n').map(docxParagraph).join('');
+  const docXml = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+    '<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>' +
+    paras +
+    '<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1440" w:right="1440" w:bottom="1440" w:left="1440" w:header="708" w:footer="708" w:gutter="0"/></w:sectPr>' +
+    '</w:body></w:document>';
+  const ct = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+    '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">' +
+    '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>' +
+    '<Default Extension="xml" ContentType="application/xml"/>' +
+    '<Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/>' +
+    '</Types>';
+  const rels = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+    '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' +
+    '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/>' +
+    '</Relationships>';
+  const zip = new JSZip();
+  zip.file('[Content_Types].xml', ct);
+  zip.file('_rels/.rels', rels);
+  zip.file('word/document.xml', docXml);
+  return zip.generateAsync({ type: 'blob' });
+}
+
+async function buildPdf(text) {
+  if (!window.jspdf) throw new Error('jspdf-missing');
+  const W = 1240, H = 1754, M = 110, FS = 34, LH = 54; // A4 at about 150 dpi
+  const maxW = W - 2 * M;
+  const canvases = [];
+  let c, ctx, y;
+
+  const newPage = () => {
+    c = document.createElement('canvas');
+    c.width = W; c.height = H;
+    ctx = c.getContext('2d');
+    ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = '#111';
+    ctx.font = `${FS}px Arial, Tahoma, "Segoe UI", sans-serif`;
+    canvases.push(c);
+    y = M;
+  };
+
+  const wrapLine = s => {
+    const out = []; let cur = '';
+    for (const w of s.split(' ')) {
+      const t = cur ? cur + ' ' + w : w;
+      if (cur && ctx.measureText(t).width > maxW) { out.push(cur); cur = w; }
+      else cur = t;
+    }
+    out.push(cur);
+    return out;
+  };
+
+  newPage();
+  for (const para of text.replace(/\r/g, '').split('\n')) {
+    if (!para.trim()) { y += LH / 2; if (y > H - M) newPage(); continue; }
+    const rtl = ARABIC.test(para);
+    ctx.direction = rtl ? 'rtl' : 'ltr';
+    for (const line of wrapLine(para)) {
+      if (y + LH > H - M) newPage();
+      ctx.direction = rtl ? 'rtl' : 'ltr';
+      ctx.textAlign = rtl ? 'right' : 'left';
+      ctx.fillText(line, rtl ? W - M : M, y + FS);
+      y += LH;
+    }
+  }
+
+  const { jsPDF } = window.jspdf;
+  const pdf = new jsPDF({ unit: 'mm', format: 'a4', compress: true });
+  canvases.forEach((cv, i) => {
+    if (i) pdf.addPage();
+    pdf.addImage(cv.toDataURL('image/jpeg', 0.92), 'JPEG', 0, 0, 210, 297);
+  });
+  return pdf.output('blob');
+}
+
+// ---------- Save through the downloads capability ----------
+async function saveOutput(format, text, baseName, statusNode, btn) {
+  if (!text.trim()) { setMsg(statusNode, 'ما فيه محتوى لتصديره بعد.', 'err'); return; }
+  const dl = await downloadsP;
+  if (!dl) return;
+
+  const stamp = new Date().toISOString().slice(0, 10);
+  document.querySelectorAll('[data-export]').forEach(b => b.disabled = true);
+  setMsg(statusNode, 'جاري تجهيز الملف...');
+  try {
+    const blob = format === 'docx' ? await buildDocx(text) : await buildPdf(text);
+    const r = await dl.save({ filename: `${baseName}-${stamp}.${format}`, data: blob });
+    setMsg(statusNode, r.status === 'saved' ? 'تم الحفظ ✓' : 'تم التسليم ✓', 'ok');
+  } catch (e) {
+    const code = e && e.code;
+    if (code === 'declined') setMsg(statusNode, 'ألغيت عملية الحفظ.');
+    else if (code === 'rate_limited') setMsg(statusNode, 'انتظر لحظة وجرب مرة ثانية.', 'err');
+    else if (code === 'too_large') setMsg(statusNode, 'الملف كبير. جرّب تقسيم النص إلى أجزاء.', 'err');
+    else if (code === 'host_unavailable' || code === 'unavailable') setMsg(statusNode, 'الحفظ مو متاح في هذا العرض. افتح الصفحة في المتصفح وجرب مرة ثانية.', 'err');
+    else setMsg(statusNode, 'ما قدرنا نحفظ الملف. جرب مرة ثانية.', 'err');
+  } finally {
+    document.querySelectorAll('[data-export]').forEach(b => b.disabled = false);
+  }
+}
+
+el.docx.addEventListener('click', () => saveOutput('docx', el.text.value, 'scan', el.exp, el.docx));
+el.pdf.addEventListener('click', () => saveOutput('pdf', el.text.value, 'scan', el.exp, el.pdf));
+
+el.copy.addEventListener('click', async () => {
+  if (!el.text.value.trim()) { setMsg(el.exp, 'ما فيه نص لنسخه بعد.', 'err'); return; }
+  try {
+    await navigator.clipboard.writeText(el.text.value);
+    setMsg(el.exp, 'تم نسخ النص ✓', 'ok');
+  } catch (_) {
+    el.text.select();
+    setMsg(el.exp, 'حدّد النص وانسخه يدوياً.', 'err');
+  }
+});
+
+// ---------- Questions: state and editor ----------
+let quiz = [];   // { type:'mcq'|'essay', q, options[4], answer (0-3), points, model }
+
+function newMcq() { return { type: 'mcq', q: '', options: ['', '', '', ''], answer: 0, points: 1, model: '' }; }
+function newEssay() { return { type: 'essay', q: '', options: [], answer: 0, points: 5, model: '' }; }
+
+function normalizeQ(raw) {
+  if (!raw || typeof raw !== 'object') return null;
+  const q = String(raw.q || '').trim();
+  if (!q) return null;
+  if (raw.type === 'essay') return { type: 'essay', q, options: [], answer: 0, points: 5, model: String(raw.model || '') };
+
+  const options = (Array.isArray(raw.options) ? raw.options : []).map(o => String(o)).slice(0, 4);
+  while (options.length < 4) options.push('');
+
+  let answer = raw.answer;
+  if (typeof answer === 'string') {
+    const letters = ['A', 'B', 'C', 'D', 'أ', 'ب', 'ج', 'د'];
+    const idx = letters.indexOf(answer.trim().toUpperCase());
+    answer = idx >= 0 ? idx % 4 : 0;
+  }
+  if (!Number.isInteger(answer) || answer < 0 || answer > 3) answer = 0;
+  return { type: 'mcq', q, options, answer, points: 1, model: '' };
+}
+
+function editorCard(q, i) {
+  const card = mk('div', { class: 'card qcard' },
+    mk('div', { class: 'qhead' },
+      mk('strong', { text: `سؤال ${i + 1} — ${q.type === 'mcq' ? 'اختيار من متعدد' : 'مقالي'}` }),
+      mk('button', { class: 'btn small danger', text: 'حذف', on: { click: () => { quiz.splice(i, 1); renderEditor(); } } })
+    ),
+    mk('label', { class: 'lbl', text: 'نص السؤال' }),
+    mk('textarea', { rows: '2', value: q.q, on: { input: e => { q.q = e.target.value; } } })
+  );
+
+  if (q.type === 'mcq') {
+    card.appendChild(mk('p', { class: 'hint', text: 'حدّد الإجابة الصحيحة بالدائرة اللي جنب الخيار.' }));
+    q.options.forEach((opt, j) => {
+      const radio = mk('input', { type: 'radio', name: 'correct-' + i, checked: q.answer === j, on: { change: () => { q.answer = j; } } });
+      const txt = mk('input', { type: 'text', value: opt, placeholder: 'الخيار ' + (j + 1), on: { input: e => { q.options[j] = e.target.value; } } });
+      card.appendChild(mk('label', { class: 'opt' }, radio, txt));
+    });
+  } else {
+    card.appendChild(mk('label', { class: 'lbl', text: 'الإجابة النموذجية / النقاط المهمة' }));
+    card.appendChild(mk('textarea', { rows: '3', value: q.model, on: { input: e => { q.model = e.target.value; } } }));
+  }
+
+  card.appendChild(mk('div', { class: 'row', style: 'margin-top:6px' },
+    mk('label', { class: 'lbl', text: 'الدرجة', style: 'margin:0' }),
+    mk('input', { type: 'number', class: 'num', min: '0', max: '100', value: String(q.points), on: { input: e => { q.points = Math.max(0, Number(e.target.value) || 0); } } })
+  ));
+  return card;
+}
+
+function renderEditor() {
+  el.editor.textContent = '';
+  if (!quiz.length) {
+    el.editor.appendChild(mk('p', { class: 'hint', text: 'ما فيه أسئلة بعد. أنشئها من النص أو أضف سؤال يدوي.' }));
+    return;
+  }
+  quiz.forEach((q, i) => el.editor.appendChild(editorCard(q, i)));
+}
+
+el.addMcq.addEventListener('click', () => { quiz.push(newMcq()); renderEditor(); });
+el.addEssay.addEventListener('click', () => { quiz.push(newEssay()); renderEditor(); });
+
+// ---------- Questions: generate from the text ----------
+function buildGenPrompt(source, type, count) {
+  const typeRule = type === 'mcq'
+    ? `All ${count} questions must be multiple choice ("mcq") with exactly 4 options and one correct answer.`
+    : type === 'essay'
+      ? `All ${count} questions must be essay questions ("essay") that need a paragraph-length answer.`
+      : `About half of the ${count} questions must be multiple choice ("mcq", exactly 4 options, one correct answer) and the rest essay questions ("essay").`;
+  return [
+    `Create a student test from the source text below, with exactly ${count} questions if the text allows it.`,
+    typeRule,
+    'Base every question only on the source text. Write the questions in the same language as the source text.',
+    'Make the wrong options plausible, and vary the position of the correct answer.',
+    'For essay questions, "model" holds the key points a full answer should include.',
+    'Return only a JSON array, with no text before or after it, in this shape:',
+    '[{"type":"mcq","q":"...","options":["...","...","...","..."],"answer":0,"model":""},{"type":"essay","q":"...","model":"..."}]',
+    '"answer" is the zero-based index of the correct option.',
+    'SOURCE TEXT:',
+    source
+  ].join('\n');
+}
+
+function parseJsonArray(raw) {
+  const s = String(raw || '');
+  const m = s.match(/\[[\s\S]*\]/);
+  if (m) {
+    try {
+      const v = JSON.parse(m[0]);
+      if (Array.isArray(v)) return v;
+    } catch (_) { /* fall through: the reply may be cut off */ }
+  }
+  // The reply was cut off before the closing "]": keep the complete items and close the array.
+  const start = s.indexOf('[');
+  const end = s.lastIndexOf('}');
+  if (start === -1 || end < start) throw new Error('no-json');
+  const v = JSON.parse(s.slice(start, end + 1) + ']');
+  if (!Array.isArray(v)) throw new Error('not-array');
+  return v;
+}
+
+function friendlyQuizError(e) {
+  const code = e && e.code;
+  if (code === 'rate_limited') return 'الذكاء الاصطناعي مشغول أو وصل حده اليوم. تقدر تضيف الأسئلة يدوياً الآن، أو تجرب بعد الساعة 11 صباحاً بتوقيت الرياض.';
+  if (code === 'not_granted') return 'ما انعطى إذن التوليد التلقائي. جرب مرة ثانية.';
+  return 'ما قدرنا نكوّن أسئلة تلقائياً. تقدر تضيف الأسئلة يدوياً الآن، أو تجرب مرة ثانية لاحقاً.';
+}
+
+async function generateQuiz() {
+  const source = el.text.value.trim();
+  if (!source) { setMsg(el.qstatus, 'اكتب أو امسح نص أولاً في تبويب "النص".', 'err'); return; }
+  const sample = await sampleP;
+  if (!sample) { setMsg(el.qstatus, 'التوليد التلقائي مو متاح هنا.', 'err'); return; }
+
+  const count = Math.min(30, Math.max(1, Number(el.count.value) || 10));
+  const type = document.querySelector('input[name=qtype]:checked').value;
+
+  el.gen.disabled = true;
+  setMsg(el.qstatus, 'جاري إنشاء الأسئلة...');
+  try {
+    const res = await sample(buildGenPrompt(source.slice(0, 30000), type, count));
+    const items = parseJsonArray(res.text).map(normalizeQ).filter(Boolean);
+    if (!items.length) throw new Error('empty');
+    quiz = quiz.concat(items);
+    renderEditor();
+    setMsg(el.qstatus, `أضيفت ${items.length} سؤال. عدّلها أو احذف اللي ما تبيه.`, 'ok');
+  } catch (e) {
+    setMsg(el.qstatus, friendlyQuizError(e) + ' (التفاصيل: ' + (e && e.message ? e.message : 'غير معروفة') + ')', 'err');
+  } finally {
+    el.gen.disabled = false;
+  }
+}
+el.gen.addEventListener('click', generateQuiz);
+
+// ---------- Export the question paper ----------
+function paperText(withAnswers) {
+  const title = el.testTitle.value.trim() || 'اختبار';
+  const lines = [title, ''];
+  quiz.forEach((q, i) => {
+    lines.push(`${i + 1}. ${q.q}  (${q.points} درجة)`);
+    if (q.type === 'mcq') {
+      q.options.forEach((opt, j) => { if (opt.trim()) lines.push(`   ${optLabel(q, j)}) ${opt}`); });
+      if (withAnswers) lines.push(`   الإجابة الصحيحة: ${optLabel(q, q.answer)}) ${q.options[q.answer]}`);
+    } else {
+      lines.push('', '', '');
+      if (withAnswers && q.model) lines.push(`   الإجابة النموذجية: ${q.model}`);
+    }
+    lines.push('');
+  });
+  return lines.join('\n');
+}
+
+el.paperDocx.addEventListener('click', () => {
+  if (!quiz.length) { setMsg(el.qexp, 'ما فيه أسئلة لتصديرها.', 'err'); return; }
+  saveOutput('docx', paperText(false), 'test', el.qexp, el.paperDocx);
+});
+el.keyDocx.addEventListener('click', () => {
+  if (!quiz.length) { setMsg(el.qexp, 'ما فيه أسئلة لتصديرها.', 'err'); return; }
+  saveOutput('docx', paperText(true), 'test-answers', el.qexp, el.keyDocx);
+});
+
+// ---------- Student test ----------
+let answers = [];   // mcq: option index or null; essay: text
+
+function renderTest() {
+  el.testBody.textContent = '';
+  el.result.textContent = '';
+  el.resultNote.textContent = '';
+  el.retake.classList.add('hidden');
+  el.submit.classList.remove('hidden');
+  el.submit.disabled = false;
+
+  if (!quiz.length) {
+    el.testBody.appendChild(mk('p', { class: 'hint', text: 'ما فيه أسئلة. أنشئ أسئلة من تبويب الأسئلة أولاً.' }));
+    return;
+  }
+
+  answers = quiz.map(q => (q.type === 'mcq' ? null : ''));
+  quiz.forEach((q, i) => {
+    const card = mk('div', { class: 'card qcard' }, mk('p', { class: 'qtitle', text: `${i + 1}. ${q.q}` }));
+    if (q.type === 'mcq') {
+      q.options.forEach((opt, j) => {
+        if (!opt.trim()) return;
+        const radio = mk('input', { type: 'radio', name: 'ans-' + i, on: { change: () => { answers[i] = j; } } });
+        card.appendChild(mk('label', { class: 'opt' }, radio, mk('span', { text: `${optLabel(q, j)}) ${opt}` })));
+      });
+    } else {
+      card.appendChild(mk('textarea', { rows: '5', placeholder: 'اكتب إجابتك هنا...', on: { input: e => { answers[i] = e.target.value; } } }));
+    }
+    card.appendChild(mk('p', { class: 'hint', text: `الدرجة: ${q.points}` }));
+    el.testBody.appendChild(card);
+  });
+}
+
+async function gradeEssays(sample, items) {
+  const prompt = [
+    'Grade each student answer below against its question and its model answer.',
+    'Give each answer a score from 0 up to its max, and one short feedback sentence in the same language as the question.',
+    'Give credit for correct ideas even when they are worded differently. Give no points for unrelated content.',
+    'Return only a JSON array, with no text before or after it: [{"id":0,"score":3,"feedback":"..."}]',
+    'ITEMS (JSON):',
+    JSON.stringify(items.map(it => ({ id: it.id, max: it.max, question: it.question, model_answer: it.model, student_answer: it.answer })))
+  ].join('\n');
+  const res = await sample(prompt);
+  const map = {};
+  parseJsonArray(res.text).forEach(g => { if (g && Number.isFinite(Number(g.id))) map[Number(g.id)] = g; });
+  return map;
+}
+
+function renderReview(info) {
+  el.testBody.textContent = '';
+  quiz.forEach((q, i) => {
+    const r = info[i];
+    const card = mk('div', { class: 'card qcard' }, mk('p', { class: 'qtitle', text: `${i + 1}. ${q.q}` }));
+    if (q.type === 'mcq') {
+      q.options.forEach((opt, j) => {
+        if (!opt.trim()) return;
+        const cls = j === q.answer ? 'opt correct' : (j === r.got ? 'opt wrong' : 'opt');
+        card.appendChild(mk('div', { class: cls }, mk('span', { text: `${optLabel(q, j)}) ${opt}` })));
+      });
+      card.appendChild(mk('p', { class: 'feedback', text: r.got === null ? 'ما جاوبت على هذا السؤال.' : (r.ok ? 'إجابتك صحيحة ✓' : 'إجابتك خاطئة ✗') }));
+    } else {
+      card.appendChild(mk('div', { class: 'answer-box', text: r.answerText || '(بدون إجابة)' }));
+      const scoreTxt = r.score === null ? 'الدرجة: تحتاج تصحيح يدوي' : `الدرجة: ${r.score} من ${q.points}`;
+      card.appendChild(mk('p', { class: 'feedback', text: scoreTxt }));
+      if (r.feedback) card.appendChild(mk('p', { class: 'feedback', text: r.feedback }));
+      if (q.model) card.appendChild(mk('div', { class: 'answer-box', text: 'الإجابة النموذجية: ' + q.model }));
+    }
+    el.testBody.appendChild(card);
+  });
+}
+
+async function submitTest() {
+  if (!quiz.length) return;
+  el.submit.disabled = true;
+  el.result.textContent = 'جاري التصحيح...';
+  el.resultNote.textContent = '';
+
+  const info = [];
+  const essayItems = [];
+  let score = 0, max = 0;
+
+  quiz.forEach((q, i) => {
+    max += q.points;
+    if (q.type === 'mcq') {
+      const got = answers[i];
+      const ok = got === q.answer;
+      if (ok) score += q.points;
+      info[i] = { got, ok };
+    } else {
+      const ans = (answers[i] || '').trim();
+      info[i] = { answerText: ans, score: 0, feedback: '' };
+      if (ans) essayItems.push({ id: i, max: q.points, question: q.q, model: q.model, answer: ans });
+    }
+  });
+
+  let grades = null;
+  let gradeError = '';
+  if (essayItems.length) {
+    const sample = await sampleP;
+    if (sample) {
+      try { grades = await gradeEssays(sample, essayItems); }
+      catch (e) { grades = null; gradeError = (e && e.message) ? e.message : 'غير معروفة'; }
+    } else {
+      gradeError = 'التصحيح التلقائي مو متاح هنا';
+    }
+  }
+
+  let pending = false;
+  essayItems.forEach(it => {
+    const g = grades && grades[it.id];
+    if (g) {
+      info[it.id].score = clamp(g.score, 0, it.max);
+      info[it.id].feedback = String(g.feedback || '');
+    } else {
+      info[it.id].score = null;
+      pending = true;
+    }
+  });
+  quiz.forEach((q, i) => {
+    if (q.type === 'essay' && info[i].score !== null) score += info[i].score;
+  });
+
+  renderReview(info);
+  const who = el.studentName.value.trim();
+  const pct = max ? Math.round((score / max) * 100) : 0;
+  el.result.textContent = `${who ? who + ' — ' : ''}النتيجة: ${score} من ${max} (${pct}%)`;
+  el.resultNote.textContent = pending
+    ? 'بعض الأسئلة المقالية ما تصحّحت تلقائياً' + (gradeError ? ' (التفاصيل: ' + gradeError + ')' : '') + '، قارن إجابتك بالإجابة النموذجية.'
+    : '';
+  el.submit.classList.add('hidden');
+  el.retake.classList.remove('hidden');
+}
+
+el.start.addEventListener('click', () => {
+  if (!quiz.length) { setMsg(el.qstatus, 'أنشئ أسئلة أولاً أو أضف سؤال.', 'err'); return; }
+  renderTest();
+  showTab('test');
+});
+el.submit.addEventListener('click', submitTest);
+el.retake.addEventListener('click', renderTest);
+
+// ---------- Theme (day / night) ----------
+const themeBtn = $('btnTheme');
+function applyTheme(t) {
+  document.documentElement.setAttribute('data-theme', t);
+  themeBtn.textContent = t === 'light' ? '🌙 وضع ليلي' : '☀️ وضع نهاري';
+}
+let savedTheme = 'dark';
+try { savedTheme = localStorage.getItem('theme') || 'dark'; } catch (_) {}
+applyTheme(savedTheme);
+themeBtn.addEventListener('click', () => {
+  const next = document.documentElement.getAttribute('data-theme') === 'light' ? 'dark' : 'light';
+  applyTheme(next);
+  try { localStorage.setItem('theme', next); } catch (_) {}
+});
+
+renderEditor();
+</script>
+</body>
+</html>
